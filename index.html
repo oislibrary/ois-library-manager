@@ -165,6 +165,7 @@
 
     <!-- PASSWORD LOGIN -->
     <div id="loginView" class="card" style="max-width: 420px; margin: 60px auto;">
+      <img src="alhussan-logo.png" alt="AlHussan Education & Training" style="height: 56px; width: auto; display: block; margin: 0 auto 14px;" />
       <h1>Library & Checkout Portal</h1>
       <p class="subtitle">Enter the password to manage books, checkouts, and returns.</p>
       <form id="loginForm">
@@ -180,10 +181,13 @@
     <!-- MAIN APP -->
     <div id="appView" class="hidden">
       <div class="topbar">
-        <div>
-          <h1>Library & Checkout Manager</h1>
-          <p class="subtitle" style="margin-bottom: 0;">Add books, check them out to students, log returns, and view full history.</p>
-          <div id="syncStatus" class="sync-status">Checking sync status...</div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <img src="alhussan-logo.png" alt="AlHussan Education & Training" style="height: 48px; width: auto; display: block;" />
+          <div>
+            <h1>Library & Checkout Manager</h1>
+            <p class="subtitle" style="margin-bottom: 0;">Add books, check them out to students, log returns, and view full history.</p>
+            <div id="syncStatus" class="sync-status">Checking sync status...</div>
+          </div>
         </div>
         <div class="row" style="gap: 8px; margin: 0;">
           <button class="secondary" onclick="syncFromCloud(true)">Refresh Cloud</button>
