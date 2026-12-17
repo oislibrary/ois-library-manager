@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Library & Checkout Manager</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2430;
+      --muted: #647087;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn-bg: #fef3c7;
+      --warn-text: #b45309;
+      --ok-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .container { width: 100%; max-width: 960px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      margin-bottom: 18px;
+    }
+
+    h1, h2, h3 { margin-top: 0; }
+    h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    h2 { font-size: 1.15rem; margin-bottom: 14px; }
+    p.subtitle { color: var(--muted); margin: 0 0 18px; font-size: 0.94rem; }
+
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .field { flex: 1; min-width: 170px; display: flex; flex-direction: column; margin-bottom: 12px; }
+    label { font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    input, select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.93rem;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary:hover { background: #cbd5e1; }
+    button.success-btn { background: #16a34a; }
+    button.success-btn:hover { background: #15803d; }
+    button.danger { background: transparent; color: var(--danger); padding: 6px 8px; font-size: 0.84rem; }
+    button.danger:hover { background: #fee2e2; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sync-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .tab.active { background: var(--primary); color: white; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+      vertical-align: middle;
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--ok-bg);
+      color: var(--success);
+    }
+    .badge.out { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.returned { background: #e0e7ff; color: #3730a3; }
+
+    .borrower-note { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+    .error { color: var(--danger); font-size: 0.88rem; margin-top: 8px; }
+    .hidden { display: none; }
+    .empty { color: var(--muted); text-align: center; padding: 22px 0; font-size: 0.92rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 22px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- PASSWORD LOGIN -->
+    <div id="loginView" class="card" style="max-width: 420px; margin: 60px auto;">
+      <h1>Library & Checkout Portal</h1>
+      <p class="subtitle">Enter the password to manage books, checkouts, and returns.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="passwordInput">Password</label>
+          <input type="password" id="passwordInput" placeholder="Enter password..." required />
+        </div>
+        <button type="submit" style="width: 100%;">Unlock</button>
+        <div id="loginError" class="error hidden">Incorrect password. Try again.</div>
+      </form>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="appView" class="hidden">
+      <div class="topbar">
+        <div>
+          <h1>Library & Checkout Manager</h1>
+          <p class="subtitle" style="margin-bottom: 0;">Add books, check them out to students, log returns, and view full history.</p>
+          <div id="syncStatus" class="sync-status">Checking sync status...</div>
+        </div>
+        <div class="row" style="gap: 8px; margin: 0;">
+          <button class="secondary" onclick="syncFromCloud(true)">Refresh Cloud</button>
+          <button class="secondary" onclick="logout()">Lock</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button id="tabBooks" class="tab active" onclick="switchTab('books')">
+          Books (<span id="bookCount">0</span>)
+        </button>
+        <button id="tabLogs" class="tab" onclick="switchTab('logs')">
+          Checkout & Return Log (<span id="logCount">0</span>)
+        </button>
+        <button id="tabPeople" class="tab" onclick="switchTab('people')">
+          Registered People (<span id="peopleCount">0</span>)
+        </button>
+      </div>
+
+      <!-- BOOKS TAB -->
+      <div id="booksSection">
+        <div class="card">
+          <h2>Add a New Book</h2>
+          <form id="bookForm">
+            <div class="row">
+              <div class="field">
+                <label for="bookTitle">Book Title</label>
+                <input type="text" id="bookTitle" placeholder="e.g. To Kill a Mockingbird" required />
+              </div>
+              <div class="field">
+                <label for="bookAuthor">Author</label>
+                <input type="text" id="bookAuthor" placeholder="e.g. Harper Lee" required />
+              </div>
+              <div class="field" style="max-width: 180px;">
+                <label for="bookGenre">Genre</label>
+                <input type="text" id="bookGenre" placeholder="e.g. Fiction, Sci-Fi" />
+              </div>
+              <div class="field" style="flex: 0 0 auto; min-width: auto;">
+                <label>&nbsp;</label>
+                <button type="submit">+ Add Book</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="topbar" style="margin-bottom: 8px;">
+            <h2 style="margin: 0;">Books Catalog</h2>
+            <div class="row" style="gap: 8px; margin: 0;">
+              <select id="bookFilter" onchange="renderBooks()">
+                <option value="all">All Books</option>
+                <option value="Available">Available Only</option>
+                <option value="Checked Out">Checked Out Only</option>
+              </select>
+              <input type="text" id="bookSearch" placeholder="Search title, author, genre, student..." oninput="renderBooks()" style="min-width: 220px;" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Genre</th>
+                  <th>Book</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="booksTable"></tbody>
+            </table>
+          </div>
+          <div id="booksEmpty" class="empty hidden">No books match your filter yet.</div>
+        </div>
+      </div>
+
+      <!-- CHECKOUT & RETURN LOG TAB -->
+      <div id="logsSection" class="hidden">
+        <div class="card">
+          <div class="topbar" style="margin-bottom: 8px;">
+            <div>
+              <h2 style="margin: 0;">All Checkouts & Returns Database</h2>
+              <p class="subtitle" style="margin: 4px 0 0;">Every checkout and return stays recorded here even after a book is returned.</p>
+            </div>
+            <div class="row" style="gap: 8px; margin: 0;">
+              <select id="logFilter" onchange="renderLogs()">
+                <option value="all">All Records</option>
+                <option value="Checked Out">Currently Out</option>
+                <option value="Returned">Returned</option>
+              </select>
+              <input type="text" id="logSearch" placeholder="Search book, genre, or student..." oninput="renderLogs()" style="min-width: 200px;" />
+              <button class="secondary" onclick="exportLogsCsv()">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Book</th>
+                  <th>Student Name</th>
+                  <th>Grade</th>
+                  <th>Checked Out</th>
+                  <th>Returned</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="logsTable"></tbody>
+            </table>
+          </div>
+          <div id="logsEmpty" class="empty hidden">No checkout or return records yet.</div>
+        </div>
+      </div>
+
+      <!-- REGISTERED PEOPLE TAB -->
+      <div id="peopleSection" class="hidden">
+        <div class="card">
+          <h2>Register a Person</h2>
+          <form id="personForm">
+            <div class="row">
+              <div class="field">
+                <label for="personName">Full Name</label>
+                <input type="text" id="personName" placeholder="e.g. Omar Hassan" required />
+              </div>
+              <div class="field" style="max-width: 150px;">
+                <label for="personGrade">Grade / Class</label>
+                <input type="text" id="personGrade" placeholder="e.g. 10th" />
+              </div>
+              <div class="field">
+                <label for="personContact">Email or Phone</label>
+                <input type="text" id="personContact" placeholder="e.g. omar@example.com" required />
+              </div>
+              <div class="field" style="flex: 0 0 auto; min-width: auto;">
+                <label>&nbsp;</label>
+                <button type="submit">+ Register</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="topbar" style="margin-bottom: 8px;">
+            <h2 style="margin: 0;">Registered People</h2>
+            <input type="text" id="peopleSearch" placeholder="Search people..." oninput="renderPeople()" style="max-width: 220px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Grade</th>
+                  <th>Contact</th>
+                  <th>Registered</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="peopleTable"></tbody>
+            </table>
+          </div>
+          <div id="peopleEmpty" class="empty hidden">No people registered yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECK OUT MODAL -->
+  <div id="checkoutModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Check Out Book</h3>
+      <p id="checkoutBookLabel" class="subtitle" style="margin-bottom: 14px;"></p>
+      <form id="checkoutForm">
+        <input type="hidden" id="checkoutBookId" />
+        <div class="field">
+          <label for="studentName">Student Name</label>
+          <input type="text" id="studentName" list="registeredStudentsList" placeholder="Enter student's full name" required />
+          <datalist id="registeredStudentsList"></datalist>
+        </div>
+        <div class="field">
+          <label for="studentGrade">Grade</label>
+          <input type="text" id="studentGrade" placeholder="e.g. Grade 8 / Year 11" required />
+        </div>
+        <div class="field">
+          <label for="checkoutDate">Date Checked Out</label>
+          <input type="date" id="checkoutDate" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" onclick="closeCheckoutModal()">Cancel</button>
+          <button type="submit">Confirm Check Out</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RETURN BOOK MODAL -->
+  <div id="returnModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Return Book</h3>
+      <p id="returnBookLabel" class="subtitle" style="margin-bottom: 14px;"></p>
+      <form id="returnForm">
+        <input type="hidden" id="returnBookId" />
+        <div class="field">
+          <label for="returnDate">Date Returned</label>
+          <input type="date" id="returnDate" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" onclick="closeReturnModal()">Cancel</button>
+          <button type="submit" class="success-btn">Confirm Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const PORTAL_PASSWORD = "OISLIBRARY123";
+    const CLOUD_SYNC_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+    const STORAGE_KEY = "ois_library_manager_v1";
+    const SESSION_KEY = "ois_library_unlocked_v1";
+
+    let memoryStorage = {};
+    let unlockedInMemory = false;
+
+    function isCloudConfigured() {
+      return (
+        typeof CLOUD_SYNC_URL === "string" &&
+        CLOUD_SYNC_URL.startsWith("https://script.google.com/")
+      );
+    }
+
+    function setSyncStatus(msg) {
+      const el = document.getElementById("syncStatus");
+      if (el) el.textContent = msg;
+    }
+
+    function setSessionUnlocked(val) {
+      unlockedInMemory = Boolean(val);
+      try {
+        if (val) sessionStorage.setItem(SESSION_KEY, "1");
+        else sessionStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
+    }
+
+    function isSessionUnlocked() {
+      if (unlockedInMemory) return true;
+      try {
+        return sessionStorage.getItem(SESSION_KEY) === "1";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function readRawStorage() {
+      try {
+        return localStorage.getItem(STORAGE_KEY);
+      } catch (_) {
+        return memoryStorage[STORAGE_KEY] || null;
+      }
+    }
+
+    function writeRawStorage(value) {
+      memoryStorage[STORAGE_KEY] = value;
+      try {
+        localStorage.setItem(STORAGE_KEY, value);
+      } catch (_) {}
+    }
+
+    function normalizeState(parsed) {
+      return {
+        books: Array.isArray(parsed && parsed.books) ? parsed.books : [],
+        logs: Array.isArray(parsed && parsed.logs) ? parsed.logs : [],
+        people: Array.isArray(parsed && parsed.people) ? parsed.people : []
+      };
+    }
+
+    let state = loadLocalState();
+
+    function loadLocalState() {
+      try {
+        const raw = readRawStorage();
+        if (!raw) return normalizeState(null);
+        return normalizeState(JSON.parse(raw));
+      } catch (_) {
+        return normalizeState(null);
+      }
+    }
+
+    function renderAllViews() {
+      updateCounts();
+      syncStudentDatalist();
+      renderBooks();
+      renderLogs();
+      renderPeople();
+    }
+
+    async function saveState() {
+      const serialized = JSON.stringify(state);
+      writeRawStorage(serialized);
+      updateCounts();
+      syncStudentDatalist();
+
+      if (!isCloudConfigured()) {
+        setSyncStatus("Local only — paste your Google Apps Script URL in CLOUD_SYNC_URL to sync across computers");
+        return;
+      }
+
+      setSyncStatus("Saving to cloud...");
+      try {
+        const res = await fetch(CLOUD_SYNC_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: serialized
+        });
+        if (!res.ok) throw new Error("Network response was not ok");
+        setSyncStatus("Synced to cloud (accessible from other computers)");
+      } catch (_) {
+        setSyncStatus("Saved locally — cloud sync failed (check your Apps Script URL or internet)");
+      }
+    }
+
+    async function syncFromCloud(showLoading = false) {
+      if (!isCloudConfigured()) {
+        setSyncStatus("Local only — paste your Google Apps Script URL in CLOUD_SYNC_URL to sync across computers");
+        return;
+      }
+      if (showLoading) setSyncStatus("Loading from cloud...");
+      try {
+        const res = await fetch(CLOUD_SYNC_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to fetch cloud data");
+        const cloudData = normalizeState(await res.json());
+        state = cloudData;
+        writeRawStorage(JSON.stringify(state));
+        renderAllViews();
+        setSyncStatus("Synced with cloud");
+      } catch (_) {
+        setSyncStatus("Using local cache — could not reach cloud right now");
+      }
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // AUTH
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const input = document.getElementById("passwordInput");
+      const errorEl = document.getElementById("loginError");
+      const entered = input.value.trim();
+
+      if (entered === PORTAL_PASSWORD) {
+        errorEl.classList.add("hidden");
+        setSessionUnlocked(true);
+        input.value = "";
+        showApp();
+        await syncFromCloud(true);
+      } else {
+        errorEl.classList.remove("hidden");
+        input.select();
+      }
+    });
+
+    function logout() {
+      setSessionUnlocked(false);
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("loginError").classList.add("hidden");
+    }
+
+    function showApp() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      renderAllViews();
+    }
+
+    // TABS
+    function switchTab(tab) {
+      const sections = {
+        books: "booksSection",
+        logs: "logsSection",
+        people: "peopleSection"
+      };
+      const buttons = {
+        books: "tabBooks",
+        logs: "tabLogs",
+        people: "tabPeople"
+      };
+
+      Object.keys(sections).forEach((key) => {
+        document.getElementById(sections[key]).classList.toggle("hidden", key !== tab);
+        document.getElementById(buttons[key]).classList.toggle("active", key === tab);
+      });
+
+      if (tab === "books") renderBooks();
+      if (tab === "logs") renderLogs();
+      if (tab === "people") renderPeople();
+    }
+
+    function updateCounts() {
+      document.getElementById("bookCount").textContent = state.books.length;
+      document.getElementById("logCount").textContent = state.logs.length;
+      document.getElementById("peopleCount").textContent = state.people.length;
+    }
+
+    // BOOKS
+    document.getElementById("bookForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const title = document.getElementById("bookTitle").value.trim();
+      const author = document.getElementById("bookAuthor").value.trim();
+      const genre = document.getElementById("bookGenre").value.trim() || "General";
+      if (!title || !author) return;
+
+      state.books.unshift({
+        id: "bk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        title,
+        author,
+        genre,
+        status: "Available",
+        currentCheckoutId: null,
+        borrowerName: "",
+        borrowerGrade: "",
+        checkoutDate: ""
+      });
+
+      renderBooks();
+      this.reset();
+      document.getElementById("bookTitle").focus();
+      await saveState();
+    });
+
+    async function deleteBook(bookId) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book) return;
+      if (book.status === "Checked Out") {
+        alert("Return this book before deleting it from the catalog.");
+        return;
+      }
+      if (!confirm(`Delete "${book.title}" from the catalog?`)) return;
+
+      state.books = state.books.filter((b) => b.id !== bookId);
+      renderBooks();
+      await saveState();
+    }
+
+    function renderBooks() {
+      const filter = document.getElementById("bookFilter").value;
+      const query = document.getElementById("bookSearch").value.trim().toLowerCase();
+      const tbody = document.getElementById("booksTable");
+      const emptyEl = document.getElementById("booksEmpty");
+
+      const filtered = state.books.filter((book) => {
+        if (filter !== "all" && book.status !== filter) return false;
+        if (!query) return true;
+        return (
+          book.title.toLowerCase().includes(query) ||
+          book.author.toLowerCase().includes(query) ||
+          book.genre.toLowerCase().includes(query) ||
+          (book.borrowerName || "").toLowerCase().includes(query)
+        );
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      tbody.innerHTML = filtered
+        .map((book) => {
+          const isOut = book.status === "Checked Out";
+          const borrowerInfo = isOut
+            ? `<div class="borrower-note">With ${escapeHtml(book.borrowerName)} (${escapeHtml(book.borrowerGrade)}) since ${escapeHtml(book.checkoutDate)}</div>`
+            : "";
+
+          const actionBtn = isOut
+            ? `<button class="success-btn" onclick="openReturnModal('${book.id}')">Return</button>`
+            : `<button onclick="openCheckoutModal('${book.id}')">Check Out</button>`;
+
+          return `
+            <tr>
+              <td>${escapeHtml(book.genre)}</td>
+              <td>
+                <strong>${escapeHtml(book.title)}</strong>
+                <div class="borrower-note">by ${escapeHtml(book.author)}</div>
+                ${borrowerInfo}
+              </td>
+              <td>
+                <span class="badge ${isOut ? "out" : ""}">${escapeHtml(book.status)}</span>
+              </td>
+              <td style="text-align: right;">
+                ${actionBtn}
+                <button class="danger" onclick="deleteBook('${book.id}')" title="Delete book">Delete</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // CHECKOUT MODAL
+    function syncStudentDatalist() {
+      const list = document.getElementById("registeredStudentsList");
+      list.innerHTML = state.people
+        .map((p) => `<option value="${escapeHtml(p.name)}" data-grade="${escapeHtml(p.grade)}"></option>`)
+        .join("");
+    }
+
+    document.getElementById("studentName").addEventListener("input", function () {
+      const match = state.people.find(
+        (p) => p.name.toLowerCase() === this.value.trim().toLowerCase()
+      );
+      if (match && match.grade) {
+        document.getElementById("studentGrade").value = match.grade;
+      }
+    });
+
+    function openCheckoutModal(bookId) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book || book.status === "Checked Out") return;
+
+      document.getElementById("checkoutBookId").value = book.id;
+      document.getElementById("checkoutBookLabel").textContent = `"${book.title}" by ${book.author}`;
+      document.getElementById("studentName").value = "";
+      document.getElementById("studentGrade").value = "";
+      document.getElementById("checkoutDate").value = todayISO();
+      document.getElementById("checkoutModal").classList.remove("hidden");
+      document.getElementById("studentName").focus();
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById("checkoutModal").classList.add("hidden");
+    }
+
+    document.getElementById("checkoutForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const bookId = document.getElementById("checkoutBookId").value;
+      const studentName = document.getElementById("studentName").value.trim();
+      const studentGrade = document.getElementById("studentGrade").value.trim();
+      const checkoutDate = document.getElementById("checkoutDate").value;
+
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book || !studentName || !studentGrade || !checkoutDate) return;
+
+      const logId = "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+      book.status = "Checked Out";
+      book.currentCheckoutId = logId;
+      book.borrowerName = studentName;
+      book.borrowerGrade = studentGrade;
+      book.checkoutDate = checkoutDate;
+
+      state.logs.unshift({
+        id: logId,
+        bookId: book.id,
+        bookTitle: book.title,
+        bookAuthor: book.author,
+        bookGenre: book.genre,
+        studentName,
+        studentGrade,
+        checkoutDate,
+        returnDate: "",
+        status: "Checked Out"
+      });
+
+      closeCheckoutModal();
+      renderBooks();
+      renderLogs();
+      await saveState();
+    });
+
+    // RETURN MODAL
+    function openReturnModal(bookId) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book || book.status !== "Checked Out") return;
+
+      document.getElementById("returnBookId").value = book.id;
+      document.getElementById("returnBookLabel").textContent = `"${book.title}" — checked out to ${book.borrowerName} (${book.borrowerGrade}) on ${book.checkoutDate}`;
+      document.getElementById("returnDate").value = todayISO();
+      document.getElementById("returnModal").classList.remove("hidden");
+      document.getElementById("returnDate").focus();
+    }
+
+    function closeReturnModal() {
+      document.getElementById("returnModal").classList.add("hidden");
+    }
+
+    document.getElementById("returnForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const bookId = document.getElementById("returnBookId").value;
+      const returnDate = document.getElementById("returnDate").value;
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book || !returnDate) return;
+
+      const activeLog = state.logs.find((l) => l.id === book.currentCheckoutId);
+      if (activeLog) {
+        activeLog.returnDate = returnDate;
+        activeLog.status = "Returned";
+      }
+
+      book.status = "Available";
+      book.currentCheckoutId = null;
+      book.borrowerName = "";
+      book.borrowerGrade = "";
+      book.checkoutDate = "";
+
+      closeReturnModal();
+      renderBooks();
+      renderLogs();
+      await saveState();
+    });
+
+    // LOGS
+    function renderLogs() {
+      const filter = document.getElementById("logFilter").value;
+      const query = document.getElementById("logSearch").value.trim().toLowerCase();
+      const tbody = document.getElementById("logsTable");
+      const emptyEl = document.getElementById("logsEmpty");
+
+      const filtered = state.logs.filter((entry) => {
+        if (filter !== "all" && entry.status !== filter) return false;
+        if (!query) return true;
+        return (
+          entry.bookTitle.toLowerCase().includes(query) ||
+          entry.bookAuthor.toLowerCase().includes(query) ||
+          (entry.bookGenre || "").toLowerCase().includes(query) ||
+          entry.studentName.toLowerCase().includes(query) ||
+          entry.studentGrade.toLowerCase().includes(query)
+        );
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      tbody.innerHTML = filtered
+        .map((entry) => {
+          const isOut = entry.status === "Checked Out";
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(entry.bookTitle)}</strong>
+                <div class="borrower-note">${escapeHtml(entry.bookAuthor)} · ${escapeHtml(entry.bookGenre || "General")}</div>
+              </td>
+              <td>${escapeHtml(entry.studentName)}</td>
+              <td>${escapeHtml(entry.studentGrade)}</td>
+              <td>${escapeHtml(entry.checkoutDate)}</td>
+              <td>${entry.returnDate ? escapeHtml(entry.returnDate) : "—"}</td>
+              <td>
+                <span class="badge ${isOut ? "out" : "returned"}">${escapeHtml(entry.status)}</span>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function exportLogsCsv() {
+      const headers = ["Book Title", "Author", "Genre", "Student Name", "Grade", "Checked Out", "Returned", "Status"];
+      const rows = state.logs.map((l) => [
+        l.bookTitle,
+        l.bookAuthor,
+        l.bookGenre || "General",
+        l.studentName,
+        l.studentGrade,
+        l.checkoutDate,
+        l.returnDate || "",
+        l.status
+      ]);
+
+      const csv = [headers, ...rows]
+        .map((r) => r.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `library-checkout-log-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // REGISTERED PEOPLE
+    document.getElementById("personForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const name = document.getElementById("personName").value.trim();
+      const grade = document.getElementById("personGrade").value.trim() || "—";
+      const contact = document.getElementById("personContact").value.trim();
+      if (!name || !contact) return;
+
+      state.people.unshift({
+        id: "pr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name,
+        grade,
+        contact,
+        registeredDate: todayISO()
+      });
+
+      renderPeople();
+      this.reset();
+      document.getElementById("personName").focus();
+      await saveState();
+    });
+
+    async function deletePerson(personId) {
+      if (!confirm("Remove this person from registered people?")) return;
+      state.people = state.people.filter((p) => p.id !== personId);
+      renderPeople();
+      await saveState();
+    }
+
+    function renderPeople() {
+      const query = document.getElementById("peopleSearch").value.trim().toLowerCase();
+      const tbody = document.getElementById("peopleTable");
+      const emptyEl = document.getElementById("peopleEmpty");
+
+      const filtered = state.people.filter((p) => {
+        if (!query) return true;
+        return (
+          p.name.toLowerCase().includes(query) ||
+          p.grade.toLowerCase().includes(query) ||
+          p.contact.toLowerCase().includes(query)
+        );
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      tbody.innerHTML = filtered
+        .map(
+          (p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td>${escapeHtml(p.grade)}</td>
+            <td>${escapeHtml(p.contact)}</td>
+            <td>${escapeHtml(p.registeredDate)}</td>
+            <td style="text-align: right;">
+              <button class="danger" onclick="deletePerson('${p.id}')">Remove</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    // Close modals when clicking backdrop
+    document.getElementById("checkoutModal").addEventListener("click", function (e) {
+      if (e.target === this) closeCheckoutModal();
+    });
+    document.getElementById("returnModal").addEventListener("click", function (e) {
+      if (e.target === this) closeReturnModal();
+    });
+
+    // Init
+    updateCounts();
+    syncStudentDatalist();
+    if (!isCloudConfigured()) {
+      setSyncStatus("https://script.google.com/macros/s/AKfycbwn3IHtYIGcoY8xPxoODPo9tu38AbnBCPgqcmwPY6JqINgNH5jyyEJ7DzqPQaqAuIkR/exec");
+    }
+    if (isSessionUnlocked()) {
+      showApp();
+      syncFromCloud(true);
+    }
+  </script>
+</body>
+</html>
