@@ -286,6 +286,7 @@
                   <th>Checked Out</th>
                   <th>Returned</th>
                   <th>Status</th>
+                  <th style="text-align: right;"></th>
                 </tr>
               </thead>
               <tbody id="logsTable"></tbody>
@@ -802,6 +803,32 @@
     });
 
     // LOGS
+    async function deleteLog(logId) {
+      const entry = state.logs.find((l) => l.id === logId);
+      if (!entry) return;
+
+      const pwd = prompt("Enter password to delete this log entry:");
+      if (pwd === null) return;
+      if (pwd.trim() !== PORTAL_PASSWORD) {
+        alert("Incorrect password. Log entry was not deleted.");
+        return;
+      }
+
+      const book = state.books.find((b) => b.id === entry.bookId);
+      if (book && book.currentCheckoutId === entry.id) {
+        book.status = "Available";
+        book.currentCheckoutId = null;
+        book.borrowerName = "";
+        book.borrowerGrade = "";
+        book.checkoutDate = "";
+      }
+
+      state.logs = state.logs.filter((l) => l.id !== logId);
+      renderBooks();
+      renderLogs();
+      await saveState();
+    }
+
     function renderLogs() {
       const filter = document.getElementById("logFilter").value;
       const query = document.getElementById("logSearch").value.trim().toLowerCase();
@@ -842,6 +869,9 @@
               <td>${entry.returnDate ? escapeHtml(entry.returnDate) : "—"}</td>
               <td>
                 <span class="badge ${isOut ? "out" : "returned"}">${escapeHtml(entry.status)}</span>
+              </td>
+              <td style="text-align: right;">
+                <button class="danger" onclick="deleteLog('${entry.id}')" title="Delete log entry">Delete</button>
               </td>
             </tr>
           `;
@@ -926,39 +956,32 @@
 
       emptyEl.classList.add("hidden");
       tbody.innerHTML = filtered
-        .map(
-          (p) => `
-          <tr>
-            <td><strong>${escapeHtml(p.name)}</strong></td>
-            <td>${escapeHtml(p.grade)}</td>
-            <td>${escapeHtml(p.contact)}</td>
-            <td>${escapeHtml(p.registeredDate)}</td>
-            <td style="text-align: right;">
-              <button class="danger" onclick="deletePerson('${p.id}')">Remove</button>
-            </td>
-          </tr>
-        `
-        )
+        .map((p) => {
+          return `
+            <tr>
+              <td><strong>${escapeHtml(p.name)}</strong></td>
+              <td>${escapeHtml(p.grade)}</td>
+              <td>${escapeHtml(p.contact)}</td>
+              <td>${escapeHtml(p.registeredDate || "—")}</td>
+              <td style="text-align: right;">
+                <button class="danger" onclick="deletePerson('${p.id}')" title="Remove person">Remove</button>
+              </td>
+            </tr>
+          `;
+        })
         .join("");
     }
 
-    // Close modals when clicking backdrop
-    document.getElementById("checkoutModal").addEventListener("click", function (e) {
-      if (e.target === this) closeCheckoutModal();
-    });
-    document.getElementById("returnModal").addEventListener("click", function (e) {
-      if (e.target === this) closeReturnModal();
-    });
-
-    // Init
-    updateCounts();
-    syncStudentDatalist();
-    if (!isCloudConfigured()) {
-      setSyncStatus("https://script.google.com/macros/s/AKfycbwn3IHtYIGcoY8xPxoODPo9tu38AbnBCPgqcmwPY6JqINgNH5jyyEJ7DzqPQaqAuIkR/exec");
-    }
+    // INIT
     if (isSessionUnlocked()) {
       showApp();
-      syncFromCloud(true);
+      syncFromCloud(false);
+    } else {
+      setSyncStatus(
+        isCloudConfigured()
+          ? "Ready to sync with Google Apps Script cloud"
+          : "Local only — paste your Google Apps Script URL in CLOUD_SYNC_URL to sync across computers"
+      );
     }
   </script>
 </body>
